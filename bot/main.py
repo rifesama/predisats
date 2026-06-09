@@ -1,16 +1,20 @@
 import logging
 import sys
 import os
+import warnings
+from telegram.warnings import PTBUserWarning
+
+warnings.filterwarnings("ignore", category=PTBUserWarning)
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
-from telegram.ext import Application, CommandHandler, CallbackQueryHandler
+from telegram.ext import Application, CommandHandler, CallbackQueryHandler, MessageHandler, filters, ContextTypes
 from config.settings import settings
 from monitoring.payment_monitor import check_pending_payments
 
 # Handlers — user
-from bot.handlers.start import start_command, help_command
+from bot.handlers.start import start_command, help_command, MAIN_MENU_KEYBOARD
 from bot.handlers.events import (
     events_command, menu_events_callback, event_detail_callback,
     bet_option_callback, bet_confirm_callback,
@@ -19,7 +23,7 @@ from bot.handlers.events import (
 from bot.handlers.history import history_command, menu_history_callback
 from bot.handlers.terms import terms_command
 from bot.handlers.ranking import ranking_command, menu_ranking_callback
-from bot.handlers.claim import build_claim_handler
+from bot.handlers.claim import build_claim_handler, claim_entry
 
 # Handlers — admin
 from bot.handlers.admin.create_event import build_create_event_handler
@@ -68,6 +72,20 @@ async def menu_main_callback(update: Update, context):
     )
 
 
+_KEYBOARD_ROUTES = {
+    "🏦 Eventos": events_command,
+    "👤 Mis predicciones": history_command,
+    "📋 Ranking": ranking_command,
+    "📊 Reclamar": claim_entry,
+}
+
+
+async def menu_keyboard_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    handler = _KEYBOARD_ROUTES.get(update.message.text)
+    if handler:
+        await handler(update, context)
+
+
 def build_application() -> Application:
     app = Application.builder().token(settings.TELEGRAM_BOT_TOKEN).build()
 
@@ -113,6 +131,12 @@ def build_application() -> Application:
     app.add_handler(CallbackQueryHandler(admin_setwinner_confirm_callback, pattern=r"^admin_setwinner_confirm_\d+_\d+$"))
     app.add_handler(CallbackQueryHandler(admin_cancel_event_callback, pattern=r"^admin_cancel_ev_\d+$"))
     app.add_handler(CallbackQueryHandler(admin_cancel_confirm_callback, pattern=r"^admin_cancel_confirm_\d+$"))
+
+    # ── Menú de teclado persistente (ReplyKeyboardMarkup)
+    app.add_handler(MessageHandler(
+        filters.TEXT & ~filters.COMMAND & filters.Regex(r"^(🏦 Eventos|👤 Mis predicciones|📋 Ranking|📊 Reclamar)$"),
+        menu_keyboard_handler,
+    ))
 
     # ── Monitor de pagos
     app.job_queue.run_repeating(

@@ -1,23 +1,24 @@
-from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
+from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup, ReplyKeyboardMarkup, KeyboardButton
 from telegram.ext import ContextTypes
 from bot.utils.decorators import require_user
+
+MAIN_MENU_KEYBOARD = ReplyKeyboardMarkup(
+    [
+        [KeyboardButton("🏦 Eventos"), KeyboardButton("👤 Mis predicciones")],
+        [KeyboardButton("📋 Ranking"), KeyboardButton("📊 Reclamar")],
+    ],
+    resize_keyboard=True,
+)
 
 
 @require_user
 async def start_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = update.effective_user
-    keyboard = [
-        [InlineKeyboardButton("🎯 Ver Eventos", callback_data="menu_events")],
-        [InlineKeyboardButton("📋 Mi Historial", callback_data="menu_history"),
-         InlineKeyboardButton("🏆 Ranking", callback_data="menu_ranking")],
-        [InlineKeyboardButton("🎁 Reclamar Premio", callback_data="menu_claim")],
-    ]
     await update.message.reply_text(
         f"¡Hola, *{user.first_name}*! 👋\n\n"
         "Bienvenido a *Predisats* — predicciones pagadas con ⚡ Bitcoin.\n\n"
-        "Elige un evento, realiza tu predicción con sats y gana parte del bote si aciertas.\n\n"
-        "¿Qué quieres hacer?",
-        reply_markup=InlineKeyboardMarkup(keyboard),
+        "Elige un evento, realiza tu predicción con sats y gana parte del bote si aciertas.",
+        reply_markup=MAIN_MENU_KEYBOARD,
         parse_mode="Markdown",
     )
 

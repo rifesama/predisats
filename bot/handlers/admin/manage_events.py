@@ -534,7 +534,8 @@ async def admin_stats_event_callback(update: Update, context: ContextTypes.DEFAU
     total_sats = stats["total_sats"]
     commission = int(total_sats * event.commission_pct / 100)
     prize_pool = total_sats - commission
-    date_str = event.created_at.strftime("%-d/%-m/%Y a las %H:%M:%S")
+    date_src = event.event_date if event.event_date else event.created_at
+    date_str = date_src.strftime("%-d/%-m/%Y a las %H:%M:%S")
     back_kb = [[InlineKeyboardButton("« Atrás", callback_data="admin_list_stats")]]
 
     if event.event_type == EventType.SPORTS:
